@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { INDICATORS, isIndicatorKey } from "@/lib/indicators";
+import { mapWorldBankObservation } from "@/lib/wdi-records.mjs";
 
 const YEAR_PATTERN = /^[0-9]{4}(?::[0-9]{4})?$/;
 const CODE_PATTERN = /^[A-Z0-9]{3}$/;
@@ -68,27 +69,8 @@ export async function GET(request: NextRequest) {
     }
 
     const records = payload[1]
-      .filter((row: unknown) => {
-        if (!row || typeof row !== "object") return false;
-        const item = row as Record<string, unknown>;
-        return typeof item.value === "number" && Number.isFinite(item.value);
-      })
-      .map((row: Record<string, unknown>) => {
-        const country = row.country as Record<string, unknown> | undefined;
-        const indicatorInfo = row.indicator as Record<string, unknown> | undefined;
-        return {
-          countryCode: String(country?.id ?? ""),
-          country: String(country?.value ?? ""),
-          year: Number(row.date),
-          value: Number(row.value),
-          indicatorCode: String(indicatorInfo?.id ?? indicator.id),
-          indicator: String(indicatorInfo?.value ?? indicator.label),
-          unit: indicator.unit
-        };
-      })
-      .filter((row: { countryCode: string; year: number; value: number }) =>
-        CODE_PATTERN.test(row.countryCode) && Number.isInteger(row.year) && Number.isFinite(row.value)
-      );
+      .map((row: unknown) => mapWorldBankObservation(row, indicator))
+      .filter((row) => row !== null);
 
     const result = NextResponse.json({
       indicator: { code: indicator.id, name: indicator.label, unit: indicator.unit },
