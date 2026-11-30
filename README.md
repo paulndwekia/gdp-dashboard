@@ -38,6 +38,7 @@ Open http://localhost:3000.
 Before merging, run:
 
 ```bash
+npm test
 npm run typecheck
 npm run lint
 npm run build
